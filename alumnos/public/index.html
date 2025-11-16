@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CRUD de Alumnos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input, button {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 25px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-edit {
+            background: #ffc107;
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-delete {
+            background: #e63946;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .btn-edit:hover { background: #e0a800; }
+        .btn-delete:hover { background: #d62828; }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Gestión de Alumnos</h1>
+
+        <form id="alumnoForm">
+            <input type="hidden" id="alumnoId" />
+            <input type="text" id="nombre" placeholder="Nombre" required />
+            <input type="number" id="edad" placeholder="Edad" required />
+            <input type="text" id="curso" placeholder="Curso" required />
+            <button type="submit" id="submitBtn">Agregar Alumno</button>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <!-- YA NO SE MUESTRA LA ID -->
+                    <th>Nombre</th>
+                    <th>Edad</th>
+                    <th>Curso</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="alumnosTableBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const apiUrl = "http://localhost:3000/api/alumnos";
+
+        const form = document.getElementById("alumnoForm");
+        const nombre = document.getElementById("nombre");
+        const edad = document.getElementById("edad");
+        const curso = document.getElementById("curso");
+        const alumnoId = document.getElementById("alumnoId");
+        const submitBtn = document.getElementById("submitBtn");
+        const tableBody = document.getElementById("alumnosTableBody");
+
+        async function cargarAlumnos() {
+            const res = await fetch(apiUrl);
+            const alumnos = await res.json();
+
+            tableBody.innerHTML = "";
+
+            alumnos.forEach(a => {
+                const row = document.createElement("tr");
+                row.innerHTML = `
+                    <td>${a.nombre}</td>
+                    <td>${a.edad}</td>
+                    <td>${a.curso}</td>
+                    <td>
+                        <button class="btn-edit" onclick="editarAlumno(${a.id})"><i class="fa fa-pen"></i></button>
+                        <button class="btn-delete" onclick="eliminarAlumno(${a.id})"><i class="fa fa-trash"></i></button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const data = {
+                nombre: nombre.value,
+                edad: edad.value,
+                curso: curso.value,
+            };
+
+            if (alumnoId.value === "") {
+                await fetch(apiUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+            } else {
+                await fetch(`${apiUrl}/${alumnoId.value}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+            }
+
+            form.reset();
+            alumnoId.value = "";
+            submitBtn.textContent = "Agregar Alumno";
+            cargarAlumnos();
+        });
+
+        async function editarAlumno(id) {
+            const res = await fetch(`${apiUrl}/${id}`);
+            const alumno = await res.json();
+
+            nombre.value = alumno.nombre;
+            edad.value = alumno.edad;
+            curso.value = alumno.curso;
+            alumnoId.value = id;
+            submitBtn.textContent = "Actualizar Alumno";
+        }
+
+        async function eliminarAlumno(id) {
+            if (!confirm("¿Seguro que deseas eliminar este alumno?")) return;
+
+            await fetch(`${apiUrl}/${id}`, { method: "DELETE" });
+            cargarAlumnos();
+        }
+
+        cargarAlumnos();
+    </script>
+</body>
+</html>
